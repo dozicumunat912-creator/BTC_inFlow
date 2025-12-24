@@ -236,21 +236,21 @@ if len(date_range) == 2:
             col_usdt, col_btc = st.columns(2)
             
             with col_usdt:
-                st.subheader("USDT Inflows")
+                st.subheader(":green[USDT Inflows]")
                 if not usdt_df.empty:
                      for index, row in usdt_df.iloc[:20].iterrows():
                         ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
                         summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
-                        with st.expander(f"(USDT) {summary}"):
+                        with st.expander(f":green[(USDT)] {summary}"):
                              st.code(row['raw_data'], language='text')
                 else: st.info("No USDT Inflows yet.")
             with col_btc:
-                st.subheader("BTC Inflows")
+                st.subheader(":red[BTC Inflows]")
                 if not btc_df.empty:
                      for index, row in btc_df.iloc[:20].iterrows():
                         ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
                         summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
-                        with st.expander(f"(BTC) {summary}"):
+                        with st.expander(f":red[(BTC)] {summary}"):
                              st.code(row['raw_data'], language='text')
                 else: st.info("No BTC Inflows yet.")
         else:
