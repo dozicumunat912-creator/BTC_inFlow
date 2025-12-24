@@ -30,10 +30,8 @@ def load_and_process_data(start_dt, end_dt, resample_freq='1min'):
     df_hourly = df.set_index('timestamp').groupby([pd.Grouper(freq=resample_freq), 'currency'])['amount_usd'].sum().unstack(fill_value=0)
     
     if 'BTC' not in df_hourly.columns: df_hourly['BTC'] = 0.0
-    if 'USDT' not in df_hourly.columns: df_hourly['USDT'] = 0.0
-    # 2. CALCULATE NET FLOW DELTA
-    df_hourly['total_volume'] = df_hourly['BTC'] + df_hourly['USDT']
-    df_hourly['net_flow_delta'] = df_hourly['USDT'] - df_hourly['BTC']
+    # 2. CALCULATE NET FLOW DELTA (Just BTC Volume for now, or maintain structure)
+    df_hourly['total_volume'] = df_hourly['BTC']
     return df, df_hourly
 def fetch_btc_price_analysis(start_dt, end_dt, interval='1m'):
     try:
@@ -90,7 +88,7 @@ def get_ngrok_url():
     return None
 st.set_page_config(page_title="Crypto Flow Analyzer", layout="wide", page_icon="📊")
 st.markdown("""
-> **Hypothesis**: Significant BTC inflows (dominating USDT) indicate potential selling pressure, while USDT inflows indicate buying power.
+> **Hypothesis**: Significant BTC inflows to exchanges indicate potential selling pressure (Bearish).
 """)
 st.sidebar.header("Configuration")
 st.sidebar.markdown("**[Config] Webhook Configuration**")
@@ -110,7 +108,7 @@ if timeframe_label == "1 Minute":
     resample_freq = "1min"; api_interval = "1m"; tf_short = "1m"
 else:
     resample_freq = "5min"; api_interval = "5m"; tf_short = "5m"
-st.title(f"BTC / USDT inFlow Dominance vs Price Action ({timeframe_label})")
+st.title(f"BTC Inflow vs Price Action ({timeframe_label})")
 refresh_enabled = st.sidebar.checkbox("Enable Live Updates (60s)", value=True)
 if refresh_enabled:
     count = st_autorefresh(interval=60 * 1000, key="datarefresh")
@@ -138,10 +136,7 @@ if len(date_range) == 2:
         
         combined_df = price_df[['Close', 'pct_change']].join(hourly_df, how='left')
         combined_df['BTC'] = combined_df['BTC'].fillna(0)
-        combined_df['USDT'] = combined_df['USDT'].fillna(0)
-        combined_df['net_flow_delta'] = combined_df['USDT'] - combined_df['BTC']
         combined_df['rolling_btc'] = combined_df['BTC'].rolling('1h').sum()
-        combined_df['rolling_usdt'] = combined_df['USDT'].rolling('1h').sum()
         
         combined_df['next_hour_return'] = combined_df['pct_change'].shift(-1)
         valid_corr_df = combined_df.dropna()
@@ -154,32 +149,27 @@ if len(date_range) == 2:
         has_correlation_data = not hourly_df.empty and len(valid_corr_df) > 5
         
         if has_correlation_data:
-            corr_coef = valid_corr_df['net_flow_delta'].corr(valid_corr_df['next_hour_return'])
-            if corr_coef > 0.3: corr_text = "Positive (Supporting Hypothesis)"
-            elif corr_coef < -0.3: corr_text = "Negative (Contradicting)"
+        if has_correlation_data:
+            # Simple correlation between BTC Inflow and Price Change
+            corr_coef = valid_corr_df['rolling_btc'].corr(valid_corr_df['next_hour_return'])
+            if corr_coef < -0.3: corr_text = "Negative (Bearish - Supporting Hypothesis)"
+            elif corr_coef > 0.3: corr_text = "Positive (Bullish - Contradicting)"
             else: corr_text = "Neutral / No Correlation"
             corr_display = f"{corr_coef:.2f}"; corr_help = corr_text
         else:
             corr_display = "N/A"; corr_help = "Not enough data points (>5) for correlation."
-        c1, c2, c3, c4 = st.columns(4)
-        usdt_sum = hourly_df['USDT'].sum() if not hourly_df.empty else 0
+        c1, c2, c3 = st.columns(3)
         btc_sum = hourly_df['BTC'].sum() if not hourly_df.empty else 0
         
-        c1.metric("Net USDT Inflow", f"${usdt_sum:,.0f}", f"{usdt_count} Events")
-        c2.metric("Net BTC Inflow", f"${btc_sum:,.0f}", f"{btc_count} Events", delta_color="inverse")
-        c3.metric("Predictive Correlation (r)", corr_display, delta=None, help=corr_help)
+        c1.metric("Net BTC Inflow", f"${btc_sum:,.0f}", f"{btc_count} Events", delta_color="inverse")
+        c2.metric("Predictive Correlation (r)", corr_display, delta=None, help=corr_help)
         last_price = price_df['Close'].iloc[-1]
-        c4.metric("Current BTC Price", f"${last_price:,.2f}")
+        c3.metric("Current BTC Price", f"${last_price:,.2f}")
         
         fig = make_subplots(
             rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.03, row_heights=[0.6, 0.4],
             specs=[[{"secondary_y": False}], [{"secondary_y": False}]]
         )
-        fig.add_trace(go.Scatter(
-            x=combined_df.index, y=combined_df['rolling_usdt'], name="USDT Inflow (1H Rolling)", mode='lines',
-            line=dict(color='#00CC96', width=2), fill='tozeroy', fillcolor='rgba(0, 204, 150, 0.1)',
-            hovertemplate="<b>USDT 1H Rolling</b><br>Time: %{x}<br>Total: $%{y:,.0f}<extra></extra>", legendgroup="Inflows"
-        ), row=1, col=1)
         fig.add_trace(go.Scatter(
             x=combined_df.index, y=combined_df['rolling_btc'], name="BTC Inflow (1H Rolling)", mode='lines',
             line=dict(color='#EF553B', width=2), fill='tozeroy', fillcolor='rgba(239, 85, 59, 0.1)',
@@ -189,13 +179,13 @@ if len(date_range) == 2:
             x=combined_df.index, y=combined_df['Close'], name="BTC Price ($)",
             line=dict(color='orange', width=2), legendgroup="Price"
         ), row=2, col=1)
-        std_dev = combined_df['net_flow_delta'].std()
-        anomalies = combined_df[abs(combined_df['net_flow_delta']) > (2 * std_dev)]
+        std_dev = combined_df['rolling_btc'].std()
+        anomalies = combined_df[combined_df['rolling_btc'] > (2 * std_dev)]
         if not anomalies.empty:
             fig.add_trace(go.Scatter(
-                x=anomalies.index, y=anomalies['Close'], mode='markers', name='High Delta Anomaly',
+                x=anomalies.index, y=anomalies['Close'], mode='markers', name='High BTC Inflow',
                 marker=dict(color='yellow', size=8, symbol='star'),
-                text=anomalies['net_flow_delta'].apply(lambda x: f"Net Delta: ${x:,.0f}"), legendgroup="Signals"
+                text=anomalies['rolling_btc'].apply(lambda x: f"BTC Vol: ${x:,.0f}"), legendgroup="Signals"
             ), row=2, col=1)
         if not combined_df.empty:
             last_idx = combined_df.index.max()
@@ -230,29 +220,17 @@ if len(date_range) == 2:
         conn.close()
         
         if not logs_df.empty:
-            usdt_df = logs_df[logs_df['currency'] == 'USDT']
             btc_df = logs_df[logs_df['currency'] == 'BTC']
             st.markdown("---")
-            col_usdt, col_btc = st.columns(2)
             
-            with col_usdt:
-                st.subheader(":green[USDT Inflows]")
-                if not usdt_df.empty:
-                     for index, row in usdt_df.iloc[:20].iterrows():
-                        ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
-                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
-                        with st.expander(f":green[(USDT)] {summary}"):
-                             st.code(row['raw_data'], language='text')
-                else: st.info("No USDT Inflows yet.")
-            with col_btc:
-                st.subheader(":red[BTC Inflows]")
-                if not btc_df.empty:
-                     for index, row in btc_df.iloc[:20].iterrows():
-                        ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
-                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
-                        with st.expander(f":red[(BTC)] {summary}"):
-                             st.code(row['raw_data'], language='text')
-                else: st.info("No BTC Inflows yet.")
+            st.subheader(":red[BTC Inflows]")
+            if not btc_df.empty:
+                 for index, row in btc_df.iloc[:20].iterrows():
+                    ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
+                    summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
+                    with st.expander(f":red[(BTC)] {summary}"):
+                         st.code(row['raw_data'], language='text')
+            else: st.info("No BTC Inflows yet.")
         else:
             st.info("No logs found yet.")
             
@@ -274,6 +252,6 @@ if len(date_range) == 2:
         if "no such table" in str(e): st.info("Initializing...")
         else: st.error(f"Error loading skipped logs: {e}")
     with st.expander("Detailed Data View"):
-        st.dataframe(combined_df.style.format({'BTC': '${:,.0f}', 'USDT': '${:,.0f}', 'Close': '${:,.2f}'}))
+        st.dataframe(combined_df.style.format({'BTC': '${:,.0f}', 'Close': '${:,.2f}'}))
 else:
     st.info("Select a date range to begin.")

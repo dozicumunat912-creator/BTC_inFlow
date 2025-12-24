@@ -115,10 +115,8 @@ def process_event(payload: dict):
         name_lower = alert_name.lower()
         if "btc_inflow" in name_lower:
             currency = 'BTC'
-        elif "usdt_inflow" in name_lower:
-            currency = 'USDT'
         else:
-            reason = f"Alert '{alert_name}' does not match 'BTC_inFlow' or 'USDT_inFlow'"
+            reason = f"Alert '{alert_name}' does not match 'BTC_inFlow'"
             logger.info(f"Skipping: {reason}")
             save_skipped_event(SkippedEvent(
                 timestamp=datetime.utcnow(),
