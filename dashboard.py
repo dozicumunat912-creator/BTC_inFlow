@@ -166,7 +166,7 @@ if len(date_range) == 2:
         c3.metric("Current BTC Price", f"${last_price:,.2f}")
         
         fig = make_subplots(
-            rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.03, row_heights=[0.3, 0.7],
+            rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.03, row_heights=[0.2, 0.8],
             specs=[[{"secondary_y": False}], [{"secondary_y": False}]]
         )
         fig.add_trace(go.Scatter(
