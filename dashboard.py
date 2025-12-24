@@ -202,13 +202,21 @@ if len(date_range) == 2:
         min_t = max_t - timedelta(hours=6)
         grid_interval_ms = 300000 if timeframe_label == "5 Minutes" else 60000
         
+        # Calculate 1k range centered on last price
+        if not combined_df.empty:
+            mid_price = combined_df['Close'].iloc[-1]
+            min_y = mid_price - 500
+            max_y = mid_price + 500
+        else:
+            min_y = None; max_y = None
+
         fig.update_layout(
             title_text=f"Inflow Dominance (1H Rolling) vs BTC Price",
             hovermode="x unified", height=700, template="plotly_dark",
             legend=dict(orientation="h", y=1.02), paper_bgcolor="#131722", plot_bgcolor="#131722",
             xaxis2=dict(gridcolor="#2A2E39", range=[min_t, max_t], title="Time", showgrid=True, tickmode='linear', dtick=grid_interval_ms),
             xaxis=dict(gridcolor="#2A2E39", range=[min_t, max_t], showspikes=True, spikemode='across', showgrid=True, tickmode='linear', dtick=grid_interval_ms),
-            yaxis=dict(gridcolor="#2A2E39", title="1H Rolling Volume ($)"), yaxis2=dict(gridcolor="#2A2E39", title="Price ($)")
+            yaxis=dict(gridcolor="#2A2E39", title="1H Rolling Volume ($)"), yaxis2=dict(gridcolor="#2A2E39", title="Price ($)", range=[min_y, max_y] if min_y else None)
         )
         st.plotly_chart(fig, width="stretch")
     st.markdown("### Recent Webhook Logs")
