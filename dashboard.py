@@ -221,7 +221,7 @@ if len(date_range) == 2:
             xaxis=dict(gridcolor="#2A2E39", range=[min_t, max_t], showspikes=True, spikemode='across', showgrid=True, tickmode='linear', dtick=grid_interval_ms),
             yaxis=dict(gridcolor="#2A2E39", title="1H Rolling Volume ($)"), yaxis2=dict(gridcolor="#2A2E39", title="Price ($)")
         )
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     st.markdown("### 📜 Recent Webhook Logs")
     
     try:
