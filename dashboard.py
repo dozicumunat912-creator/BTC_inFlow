@@ -225,7 +225,7 @@ if len(date_range) == 2:
             st.subheader(":red[BTC Inflows]")
             if not btc_df.empty:
                  for index, row in btc_df.iloc[:20].iterrows():
-                    ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
+                    ts_str = pd.to_datetime(row['timestamp']).strftime('%Y-%m-%d %H:%M:%S')
                     summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
                     with st.expander(f":red[(BTC)] {summary}"):
                          st.code(row['raw_data'], language='text')
