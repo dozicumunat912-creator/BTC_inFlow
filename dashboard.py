@@ -103,6 +103,34 @@ if current_url:
     st.sidebar.markdown("**Your Webhook URL:**")
     st.sidebar.code(f"{current_url.rstrip('/')}/webhook", language="text")
     st.sidebar.caption("Copy this to Arkham Alerts")
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("**System Status**")
+
+# Check Local Server
+try:
+    r_local = requests.get("http://localhost:8000/", timeout=2)
+    if r_local.status_code == 200:
+        st.sidebar.success("✅ Local Server: Online")
+    else:
+        st.sidebar.error(f"❌ Local Server: Error {r_local.status_code}")
+except:
+    st.sidebar.error("❌ Local Server: Offline")
+
+# Check Tunnel
+if current_url:
+    try:
+        # Just check connectivity (might return 405 Method Not Allowed on POST-only webhook, or 404, but connection means Online)
+        # Using the base URL to check if tunnel is alive
+        tunnel_base = current_url.replace("/webhook", "")
+        r_tunnel = requests.get(tunnel_base, timeout=5)
+        # localhost.run usually returns 200 or 403/404 if path wrong, but connection is key
+        if r_tunnel.status_code in [200, 404, 403, 405, 502]: # 502 usually means tunnel connected but backend down (which we check separately)
+             st.sidebar.success("✅ Webhook Tunnel: Active")
+        else:
+             st.sidebar.warning(f"⚠️ Tunnel Status: {r_tunnel.status_code}")
+    except:
+        st.sidebar.error("❌ Webhook Tunnel: Unreachable")
 timeframe_label = st.sidebar.selectbox("Timeframe", ["1 Minute", "5 Minutes"], index=1)
 if timeframe_label == "1 Minute":
     resample_freq = "1min"; api_interval = "1m"; tf_short = "1m"

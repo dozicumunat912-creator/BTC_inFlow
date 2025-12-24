@@ -236,6 +236,10 @@ def process_event(payload: dict):
     finally:
         if conn:
             conn.close()
+@app.get("/")
+async def health_check():
+    return {"status": "online"}
+
 @app.post("/webhook")
 async def receive_webhook(request: Request, background_tasks: BackgroundTasks):
     try:
