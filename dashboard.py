@@ -98,7 +98,7 @@ if ngrok_url:
     current_url = ngrok_url
 else:
     st.sidebar.info("[Info] Tunnel detection skipped (Using Localtunnel/Cloudflare?)")
-    current_url = st.sidebar.text_input("Enter Tunnel URL (for reference):", value="https://fa440c3b64683a.lhr.life")
+    current_url = st.sidebar.text_input("Enter Tunnel URL (for reference):", value="https://2ffe98ce99c696.lhr.life")
 if current_url:
     st.sidebar.markdown("**Your Webhook URL:**")
     st.sidebar.code(f"{current_url.rstrip('/')}/webhook", language="text")
