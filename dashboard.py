@@ -93,13 +93,13 @@ st.markdown("""
 > **Hypothesis**: Significant BTC inflows (dominating USDT) indicate potential selling pressure, while USDT inflows indicate buying power.
 """)
 st.sidebar.header("Configuration")
-st.sidebar.markdown("**🔌 Webhook Configuration**")
+st.sidebar.markdown("**[Config] Webhook Configuration**")
 ngrok_url = get_ngrok_url()
 if ngrok_url:
-    st.sidebar.success("✅ Ngrok Detected")
+    st.sidebar.success("[OK] Ngrok Detected")
     current_url = ngrok_url
 else:
-    st.sidebar.info("ℹ Tunnel detection skipped (Using Localtunnel/Cloudflare?)")
+    st.sidebar.info("[Info] Tunnel detection skipped (Using Localtunnel/Cloudflare?)")
     current_url = st.sidebar.text_input("Enter Tunnel URL (for reference):", value="https://crypto.loca.lt")
 if current_url:
     st.sidebar.markdown("**Your Webhook URL:**")
@@ -110,7 +110,7 @@ if timeframe_label == "1 Minute":
     resample_freq = "1min"; api_interval = "1m"; tf_short = "1m"
 else:
     resample_freq = "5min"; api_interval = "5m"; tf_short = "5m"
-st.title(f"⚖️ BTC / USDT inFlow Dominance vs Price Action ({timeframe_label})")
+st.title(f"BTC / USDT inFlow Dominance vs Price Action ({timeframe_label})")
 refresh_enabled = st.sidebar.checkbox("Enable Live Updates (60s)", value=True)
 if refresh_enabled:
     count = st_autorefresh(interval=60 * 1000, key="datarefresh")
@@ -222,7 +222,7 @@ if len(date_range) == 2:
             yaxis=dict(gridcolor="#2A2E39", title="1H Rolling Volume ($)"), yaxis2=dict(gridcolor="#2A2E39", title="Price ($)")
         )
         st.plotly_chart(fig, width="stretch")
-    st.markdown("### 📜 Recent Webhook Logs")
+    st.markdown("### Recent Webhook Logs")
     
     try:
         conn = sqlite3.connect(DB_FILE)
@@ -236,21 +236,21 @@ if len(date_range) == 2:
             col_usdt, col_btc = st.columns(2)
             
             with col_usdt:
-                st.subheader("🟢 USDT Inflows")
+                st.subheader("USDT Inflows")
                 if not usdt_df.empty:
                      for index, row in usdt_df.iloc[:20].iterrows():
                         ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
-                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | ➡️ {row['destination']}"
-                        with st.expander(f"🟢 {summary}"):
+                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
+                        with st.expander(f"(USDT) {summary}"):
                              st.code(row['raw_data'], language='text')
                 else: st.info("No USDT Inflows yet.")
             with col_btc:
-                st.subheader("🔴 BTC Inflows")
+                st.subheader("BTC Inflows")
                 if not btc_df.empty:
                      for index, row in btc_df.iloc[:20].iterrows():
                         ts_str = pd.to_datetime(row['timestamp']).strftime('%H:%M:%S')
-                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | ➡️ {row['destination']}"
-                        with st.expander(f"🔴 {summary}"):
+                        summary = f"{ts_str} | ${row['amount_usd']:,.0f} | -> {row['destination']}"
+                        with st.expander(f"(BTC) {summary}"):
                              st.code(row['raw_data'], language='text')
                 else: st.info("No BTC Inflows yet.")
         else:
@@ -258,7 +258,7 @@ if len(date_range) == 2:
             
     except Exception as e:
         st.error(f"Error loading logs: {e}")
-    st.markdown("### ⚠️ Skipped / Ignored Alerts")
+    st.markdown("### Skipped / Ignored Alerts")
     try:
         conn = sqlite3.connect(DB_FILE)
         skipped_df = pd.read_sql_query("SELECT timestamp, reason, raw_data FROM skipped_inflows ORDER BY timestamp DESC LIMIT 100", conn)
