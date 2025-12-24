@@ -149,7 +149,6 @@ if len(date_range) == 2:
         has_correlation_data = not hourly_df.empty and len(valid_corr_df) > 5
         
         if has_correlation_data:
-        if has_correlation_data:
             # Simple correlation between BTC Inflow and Price Change
             corr_coef = valid_corr_df['rolling_btc'].corr(valid_corr_df['next_hour_return'])
             if corr_coef < -0.3: corr_text = "Negative (Bearish - Supporting Hypothesis)"
