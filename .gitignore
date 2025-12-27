@@ -10,3 +10,18 @@ inflows.db
 .DS_Store
 .idea/
 .vscode/
+
+# Build Artifacts
+build/
+dist/
+*.spec
+
+# Logs
+*.log
+
+# Binaries
+ngrok
+*.tgz
+
+# Temporary Scripts
+get-pip.py
